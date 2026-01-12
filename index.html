@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animated Element Circle</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: Arial, sans-serif;
+        }
+        
+        #container {
+            position: relative;
+        }
+        
+        text {
+            font-weight: bold;
+            font-size: 14px;
+            fill: #333;
+            text-anchor: middle;
+            dominant-baseline: middle;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <svg width="500" height="500" viewBox="0 0 500 500">
+            <!-- Background circle -->
+            <circle cx="250" cy="250" r="150" fill="#FFF9C4" stroke="#ccc" stroke-width="2"/>
+            
+            <!-- Segments (will be filled progressively) -->
+            <path id="seg1" fill="none" stroke="none"/>
+            <path id="seg2" fill="none" stroke="none"/>
+            <path id="seg3" fill="none" stroke="none"/>
+            <path id="seg4" fill="none" stroke="none"/>
+            <path id="seg5" fill="none" stroke="none"/>
+            <path id="seg6" fill="none" stroke="none"/>
+            
+            <!-- Labels -->
+            <text id="label1" opacity="0">Bhu 56°</text>
+            <text id="label2" opacity="0">Jala 52°</text>
+            <text id="label3" opacity="0">Agni 62°</text>
+            <text id="label4" opacity="0">Vayu 54°</text>
+            <text id="label5" opacity="0">Akasha 72°</text>
+            <text id="label6" opacity="0">Manas 64°</text>
+        </svg>
+    </div>
+
+    <script>
+        const cx = 250;
+        const cy = 250;
+        const r = 150;
+        
+        const segments = [
+            { id: 'seg1', start: 0, degrees: 56, color: '#FF9800', label: 'label1' },
+            { id: 'seg2', start: 56, degrees: 52, color: '#4CAF50', label: 'label2' },
+            { id: 'seg3', start: 108, degrees: 62, color: '#87CEEB', label: 'label3' },
+            { id: 'seg4', start: 170, degrees: 54, color: '#FFEB3B', label: 'label4' },
+            { id: 'seg5', start: 224, degrees: 72, color: '#90EE90', label: 'label5' },
+            { id: 'seg6', start: 296, degrees: 64, color: '#FFB6C1', label: 'label6' }
+        ];
+        
+        function polarToCartesian(centerX, centerY, radius, angleInDegrees) {
+            const angleInRadians = (angleInDegrees - 90) * Math.PI / 180.0;
+            return {
+                x: centerX + (radius * Math.cos(angleInRadians)),
+                y: centerY + (radius * Math.sin(angleInRadians))
+            };
+        }
+        
+        function describeArc(x, y, radius, startAngle, endAngle) {
+            const start = polarToCartesian(x, y, radius, endAngle);
+            const end = polarToCartesian(x, y, radius, startAngle);
+            const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
+            
+            return [
+                "M", x, y,
+                "L", end.x, end.y,
+                "A", radius, radius, 0, largeArcFlag, 1, start.x, start.y,
+                "Z"
+            ].join(" ");
+        }
+        
+        function getLabelPosition(startAngle, degrees) {
+            const midAngle = startAngle + degrees / 2;
+            const labelRadius = r * 0.7;
+            return polarToCartesian(cx, cy, labelRadius, midAngle);
+        }
+        
+        function animateSegment(index) {
+            if (index >= segments.length) {
+                setTimeout(() => resetAndRestart(), 3000);
+                return;
+            }
+            
+            const seg = segments[index];
+            const path = document.getElementById(seg.id);
+            const label = document.getElementById(seg.label);
+            
+            let currentAngle = seg.start;
+            const endAngle = seg.start + seg.degrees;
+            const duration = 3000;
+            const steps = 60;
+            const increment = seg.degrees / steps;
+            const interval = duration / steps;
+            
+            const animate = setInterval(() => {
+                currentAngle += increment;
+                if (currentAngle >= endAngle) {
+                    currentAngle = endAngle;
+                    clearInterval(animate);
+                    
+                    // Show label
+                    const pos = getLabelPosition(seg.start, seg.degrees);
+                    label.setAttribute('x', pos.x);
+                    label.setAttribute('y', pos.y);
+                    label.setAttribute('opacity', '1');
+                    
+                    setTimeout(() => animateSegment(index + 1), 3000);
+                }
+                
+                const pathData = describeArc(cx, cy, r, seg.start, currentAngle);
+                path.setAttribute('d', pathData);
+                path.setAttribute('fill', seg.color);
+                path.setAttribute('stroke', '#fff');
+                path.setAttribute('stroke-width', '1');
+            }, interval);
+        }
+        
+        function resetAndRestart() {
+            // Clear all segments and labels
+            segments.forEach(seg => {
+                document.getElementById(seg.id).setAttribute('d', '');
+                document.getElementById(seg.label).setAttribute('opacity', '0');
+            });
+            
+            // Restart animation
+            setTimeout(() => animateSegment(0), 100);
+        }
+        
+        // Start the animation
+        setTimeout(() => animateSegment(0), 3000);
+    </script>
+</body>
+</html>
